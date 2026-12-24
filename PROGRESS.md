@@ -24,15 +24,15 @@
 - [ ] M12 收尾
 
 ## 3. 当前任务
-- 任务：M0 环境与骨架——用 Docker Compose 拉起 MySQL、Redis、RocketMQ（NameServer + Broker），创建 Maven 多模块工程，建表脚本，统一返回体与全局异常，`CurrentUser` 抽象（dev 实现读 `X-Student-Id`），健康检查接口。
-- 涉及模块 / 文件：`pom.xml`、`common/`、`app-api/`、`app-worker/`、`deploy/docker-compose.yml`、`deploy/.env.example`、`sql/`
-- 完成标志：`docker compose -f deploy/docker-compose.yml up -d` 一条命令拉起全部依赖；`app-api` 启动后连通 MySQL 与 Redis；健康检查返回正常；RocketMQ 内存已调小；构建与测试命令能在 PowerShell 里复制运行。
+- 任务：M1 抢票基线（尚未开工）——活动与报名基础接口（MySQL 条件更新版）、100 线程抢 10 名额并发测试、账目核对脚本、JMeter 基线脚本（无鉴权临时基线，正式对比在 M9 带鉴权重跑）。
+- 涉及模块 / 文件：`enroll/`、`app-api/`、`jmeter/`、`docs/`
+- 完成标志：100 线程抢 10 名额成功数恰为 10，无重复报名，四数/恒等式闭合；无鉴权临时基线数据入实验记录表。
 - 当前卡点：无
 
 ## 4. 下一步
-1. M0：按已确认的 `com.slotflow`、Spring Boot `3.3.x`（或 `3.4.x`）锁定与 MyBatis-Plus、Redisson、RocketMQ starter 的兼容补丁版本，生成多模块骨架（`common`、`state`、`auth`、`enroll`、`waitlist`、`release`、`scheduler`、`admin`、`app-api`、`app-worker`）。
-2. M0：写 `deploy/docker-compose.yml`（MySQL 8.0、Redis 7.x、RocketMQ 5.x），调小 RocketMQ 堆内存，`.env.example` 给出所需变量。
-3. M1：建 `event`、`student`、`enrollment` 表与活动、报名基础接口（MySQL 条件更新版），并编写 100 线程抢 10 名额的并发测试和 JMeter 基线脚本。
+1. M1：在 `enroll/` 实现 `event` / `enrollment` 实体、Mapper、活动详情与创建/列表接口、MySQL 条件更新版报名接口（先 `INSERT enrollment`，捕获唯一键冲突后区分有效报名/重报，最后 `UPDATE event`）。
+2. M1：编写 100 线程抢 10 名额的并发测试（线程池 + `CountDownLatch`）和账目核对断言。
+3. M1：准备 JMeter 基线脚本，跑出无鉴权临时基线数据并记录到 `docs/`。
 
 ## 5. 已完成记录
 - 2026-12-21：完成 AGENTS.md、DESIGN.md、PROGRESS.md 初稿（关键文件：三份文档；关键决策：见 DESIGN.md 第 10 节）
@@ -46,14 +46,17 @@
 | 暂无 | — | — |
 
 ## 7. 待我决策的问题
-- 以下事项已于 2026-12-23 确认（详见 DESIGN.md 第 14 节）：`groupId=com.slotflow`、Spring Boot `3.3.x`/`3.4.x`（具体补丁号 M0 核对锁定）、M0 暂不配代码检查工具、活动开始后停止递补、爽约仅运营标记触发、`PENDING_CHECKIN` 活动开始前 30 分钟迁移、`event.next_seq` 原子自增领号、扫描阈值 30 秒 / 间隔 15 秒。
+- 以下事项已于 2026-12-23 确认，依赖版本已于 2026-12-24 锁定（详见 DESIGN.md 第 4、14 节）：`groupId=com.slotflow`、`Spring Boot 3.3.13`、`MyBatis-Plus 3.5.9`、`Redisson 3.37.0`、`rocketmq-spring-boot-starter 2.3.1`、M0 暂不配代码检查工具、活动开始后停止递补、爽约仅运营标记触发、`PENDING_CHECKIN` 活动开始前 30 分钟迁移、`event.next_seq` 原子自增领号、扫描阈值 30 秒 / 间隔 15 秒。
 - 可选后置：是否做异步落库对照实验 v3（约 3–4 天，主线 M0–M11 完成后再决定）。
 
 ## 8. 踩坑记录
-- 暂无。（踩坑后按"日期：现象 → 原因 → 解决办法"追加，重要的同步追加到 AGENTS.md 第 8 节）
+- 2026-12-24：Docker Compose 启动 MySQL 时本机 `3306` 已被占用 → 查出是本机 `MySQL80` 服务默认 `Auto` 开机自启 → 改为 `Manual` 并停止，`3306` 留给容器（`docker-compose.yml` 也保留 `${MYSQL_PORT:-3306}` 备用）。
+- 2026-12-24：首次直连 Docker Hub 拉镜像超时（`unexpected EOF`）→ 重拉时 `mysql:8.0` / `redis:7.4-alpine` 已缓存，仅补拉 `apache/rocketmq:5.3.1` 成功；若后续拉镜像慢可在 Docker Desktop 配国内镜像源。
+- 2026-12-24：PowerShell 5.1 用 `docker exec ... sh -c 'mysql -e "SHOW TABLES;"'` 报 `ERROR 1064` → 引号被 PowerShell 剥离 → 改用管道 `'SHOW TABLES;' | docker exec -i ...` 或 `-it` 交互登录。
 
 ## 9. 重要变更记录
 - 2026-12-21：初始版本，由《简历项目大纲》与《项目一开发计划》迁移为 AGENTS / DESIGN / PROGRESS 三份文档。
 - 2026-12-23：`promote` 与超时处理从 `scheduler` 移到 `waitlist`，`scheduler` 只做触发且仅 Worker 依赖（否则 API 进程会启动消费者）；`CurrentUser` 接口移到 `common`；本地已满标记改为只靠短过期失效（跨进程清不到）；补充候补重新排队规则。
 - 2026-12-23：项目定名 slotflow（仓库名、目录与包名用小写，标题与简历写 SlotFlow）。
 - 2026-12-23：确认开工前决策（`groupId=com.slotflow`、Boot `3.3.x`/`3.4.x`、暂不配格式化工具等），并修正三份文档中重报冲突处理、Redis `afterCommit` 时机、四数闭合与恒等式分阶段口径、M1/M2 无鉴权临时基线标注、RocketMQ 5.x 不启 Proxy 及端口/堆内存配置、`release` 仅放 Producer。
+- 2026-12-24：M0 完成并打 tag `m0-scaffold`；锁定全部核心依赖版本，`sql/init.sql` 已一次建全 7 张表。

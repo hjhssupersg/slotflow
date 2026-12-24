@@ -51,10 +51,10 @@
 | 类别 | 选型 | 版本 |
 |---|---|---|
 | 语言 / 运行时 | Java | 17 |
-| 主框架 | Spring Boot、MyBatis-Plus | Spring Boot `3.3.x`（或 `3.4.x` 兼容补丁，M0 建工程时在 Maven Central 核对锁定），须与 MyBatis-Plus `3.5.x`、Redisson `3.x`、rocketmq-spring-boot-starter `2.3.x` 兼容 |
+| 主框架 | Spring Boot、MyBatis-Plus | Spring Boot `3.3.13`、`mybatis-plus-spring-boot3-starter 3.5.9`、`rocketmq-spring-boot-starter 2.3.1`（M0 已锁定） |
 | 数据库 | MySQL | 8.0 |
-| 缓存 / 锁 | Redis（Lua）、Redisson | Redis 7.x；Redisson 取与所选 Boot 版本兼容的最新稳定版 |
-| 消息队列 | RocketMQ（NameServer + Broker） | 5.x |
+| 缓存 / 锁 | Redis（Lua）、Redisson | `redis:7.4-alpine`、`redisson-spring-boot-starter 3.37.0` |
+| 消息队列 | RocketMQ（NameServer + Broker） | `apache/rocketmq:5.3.1` |
 | 鉴权 | BCrypt、Redis token、双拦截器 | 随 Spring Security Crypto / 项目依赖 |
 | 构建 / 包管理 | Maven 多模块 | 3.9.x |
 | 测试 | JUnit 5；Testcontainers（可选）；JMeter | JMeter 5.6.x |
@@ -286,7 +286,7 @@ total_slots = 有效报名数(ENROLLED + PENDING_CHECKIN + CHECKED_IN)
 
 ## 14. 风险与待决问题
 **已确认决策（2026-12-23）**：
-- `groupId` 定为 `com.slotflow`；Spring Boot 选 `3.3.x`（或 `3.4.x` 兼容补丁，M0 建工程时核对锁定）；代码检查/格式化工具 M0 暂不配置。
+- `groupId` 定为 `com.slotflow`；Spring Boot 锁定 `3.3.13`（配套 `MyBatis-Plus 3.5.9`、`Redisson 3.37.0`、`rocketmq-spring-boot-starter 2.3.1`）；代码检查/格式化工具 M0 暂不配置。
 - 活动开始后停止递补，名额不再回流；爽约仅由运营在签到截止前通过 `/admin/mark-noshow` 标记才释放。
 - `PENDING_CHECKIN` 由 Worker 定时任务在活动开始前 30 分钟（可配置）统一触发迁移。
 - 候补序号 `seq` 用 `event.next_seq` 事务内原子自增领取。

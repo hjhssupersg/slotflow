@@ -106,6 +106,8 @@ docs/         实验记录表、开发日志、README 素材
 - 释放事件发布失败只记日志，不能回滚业务，由扫描任务兜底。
 - 压测前后各跑一次账目核对（名额总数、报名记录数、DB 剩余、Redis 剩余）。
 - 压测时基线、v1、v2 必须都带鉴权，数据才有可比性。
+- Windows 本机装有 `MySQL80` 时默认 `Auto` 开机自启并占用 `3306`，与 Docker MySQL 冲突（已改为 `Manual` 并停止；若不想停可在 `deploy/.env` 设 `MYSQL_PORT=3307`）。
+- PowerShell 5.1 下 `docker exec ... sh -c 'mysql -e "SHOW TABLES;"'` 容易因引号被剥离报 `ERROR 1064`，改为管道 `'SHOW TABLES;' | docker exec -i ...` 或 `-it` 交互登录。
 - （踩坑后在此追加）
 
 ## 9. Git 与提交约定
