@@ -12,4 +12,9 @@
 - **验证数据**：
   - `mvn clean install`：11/11 模块 `BUILD SUCCESS`（总耗时 `02:12 min`）。
   - 单元测试：`com.slotflow.common.ResultAndExceptionTest` 5/5 通过；`com.slotflow.api.HealthControllerTest` 2/2 通过。
-  - Compose 与实时 `/health` 连通性：待 Docker Desktop 启动后补充。
+  - Compose 与实时 `/health` 连通性（2026-12-24 实测通过）：
+    - `slotflow-mysql`（MySQL 8.0, 3306）：`healthy`，`slotflow` 库 7 张表已初始化完成（`admin_idempotency`、`enrollment`、`enrollment_history`、`event`、`release_event`、`student`、`waitlist`）。
+    - `slotflow-redis`（Redis 7.4-alpine, 6379）：`healthy`，`PONG`。
+    - `slotflow-rmqnamesrv`（9876）+ `slotflow-rmqbroker`（10911/10909）：`boot success` 注册到 `rmqnamesrv:9876`。
+    - `app-api`（8080 `/health`）：`{"code":0,"msg":"ok","data":{"service":"app-api","mysql":"UP","redis":"UP","status":"UP"},"requestId":"504d91feab804afdab1cc7dab8b7855e"}`。
+    - `app-worker`（8081 `/health`）：`{"code":0,"msg":"ok","data":{"service":"app-worker","status":"UP"},"requestId":"d42b3dfbb3204f85ad21530612335375"}`。
